@@ -114,14 +114,9 @@ const pythonExamples = [
 ];
 
 const pythonChallenges = [
-  {id:'py1',name:'Первые строки',task:'Выведи в консоль точную строку: Hello, NIGHTSHIFT!',starter:'# Используй print(...)
-',expected:'Hello, NIGHTSHIFT!'},
-  {id:'py2',name:'Переменная agent',task:'Создай переменную agent со значением guest и выведи её значение.',starter:'# Создай переменную agent
-',expected:'guest'},
-  {id:'py3',name:'Цикл на три шага',task:'Напиши цикл for, который выводит числа 1, 2 и 3, каждое с новой строки.',starter:'# Используй for и range(...)
-',expected:'1
-2
-3'}
+  {id:'py1',name:'Первые строки',task:'Выведи в консоль точную строку: Hello, NIGHTSHIFT!',starter:'# Используй print(...)' + String.fromCharCode(10),expected:'Hello, NIGHTSHIFT!'},
+  {id:'py2',name:'Переменная agent',task:'Создай переменную agent со значением guest и выведи её значение.',starter:'# Создай переменную agent' + String.fromCharCode(10),expected:'guest'},
+  {id:'py3',name:'Цикл на три шага',task:'Напиши цикл for, который выводит числа 1, 2 и 3, каждое с новой строки.',starter:'# Используй for и range(...)' + String.fromCharCode(10),expected:['1','2','3'].join(String.fromCharCode(10))}
 ];
 
 function PythonLab({completed=[],onPass=()=>{}}){
