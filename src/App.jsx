@@ -42,14 +42,15 @@ export default function App(){
   const [mobile,setMobile]=useState(false);
   const [done,setDone]=useState(()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}').done||[]}catch{return[]}});
   const [passed,setPassed]=useState(()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}').passed||[]}catch{return[]}});
+  const [pythonPassed,setPythonPassed]=useState(()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}').pythonPassed||[]}catch{return[]}});
   const [lines,setLines]=useState(initialLines);
   const [value,setValue]=useState('');
   const [toast,setToast]=useState('');
   const inputRef=useRef(null);
   const current=lessons.find(x=>x.id===lessonId);
-  const xp=done.reduce((s,id)=>s+(lessons.find(x=>x.id===id)?.xp||0),0)+passed.reduce((s,id)=>s+(missions.find(x=>x.id===id)?.xp||0),0);
+  const xp=done.reduce((s,id)=>s+(lessons.find(x=>x.id===id)?.xp||0),0)+passed.reduce((s,id)=>s+(missions.find(x=>x.id===id)?.xp||0),0)+pythonPassed.length*30;
   const rank=xp>=600?'АНАЛИТИК':xp>=240?'ОПЕРАТОР':'НОВИЧОК';
-  useEffect(()=>localStorage.setItem(KEY,JSON.stringify({done,passed})),[done,passed]);
+  useEffect(()=>localStorage.setItem(KEY,JSON.stringify({done,passed,pythonPassed})),[done,passed,pythonPassed]);
   useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),2500);return()=>clearTimeout(t)},[toast]);
   const go=v=>{setView(v);setLessonId(null);setMobile(false);window.scrollTo({top:0,behavior:'smooth'})};
   const openLesson=id=>{setLessonId(id);setView('learn');setMobile(false);window.scrollTo({top:0,behavior:'smooth'})};
@@ -82,7 +83,7 @@ export default function App(){
       <NavButton icon={Gauge} label="Обзор" active={view==='home'} onClick={()=>go('home')}/>
       <NavButton icon={BookOpen} label="Обучение" active={view==='learn'} badge="06" onClick={()=>go('learn')}/>
       <NavButton icon={Terminal} label="Терминал" active={view==='terminal'} onClick={()=>go('terminal')}/>
-      <NavButton icon={Code2} label="Python IDE" active={view==='pythonlab'} badge="LIVE" onClick={()=>go('pythonlab')}/>
+      <NavButton icon={Code2} label="Python IDE" active={view==='pythonlab'} badge={pythonPassed.length+'/3'} onClick={()=>go('pythonlab')}/>
       <NavButton icon={Crosshair} label="Миссии" active={view==='missions'} badge={passed.length+'/3'} onClick={()=>go('missions')}/>
     </nav><small className="nav-label personal">PERSONAL</small><nav><NavButton icon={UserRound} label="Профиль" active={view==='profile'} onClick={()=>go('profile')}/></nav><div className="side-spacer"/><div className="lab-status"><span><i/> LAB STATUS</span><b>Все системы работают</b><small>Локальная учебная среда активна.</small><div className="equalizer">{Array.from({length:18},(_,i)=><i key={i}/>)}</div></div><div className="side-user"><div>G</div><span><b>GUEST OPERATIVE</b><small>УРОВЕНЬ 01 · {rank}</small></span><i/></div><small className="version">NIGHTSHIFT BUILD 01.0.0 <span>© 2026</span></small><button className="close-menu" onClick={()=>setMobile(false)}><X/></button></aside>
     {mobile&&<button className="backdrop" onClick={()=>setMobile(false)}/>}
@@ -95,9 +96,9 @@ export default function App(){
         {view==='learn'&&!current&&<><div className="page-intro"><div><small>KNOWLEDGE DATABASE / 06 MODULES</small><h1>Обучение<span>.</span></h1><p>Шесть ступеней от первой команды до основ безопасной работы с системами.</p></div><div className="counter"><b>{String(done.length).padStart(2,'0')}<i>/06</i></b><small>ЗАВЕРШЕНО</small></div></div><div className="learning-grid">{lessons.map(l=><LessonCard key={l.id} lesson={l} done={done.includes(l.id)} onClick={()=>openLesson(l.id)}/>)}</div><div className="safe-note"><ShieldCheck size={18}/><span><b>Практика в безопасной среде</b><small>Терминальные команды симулируются в браузере. Для реальных экспериментов используй собственные устройства и учебные стенды.</small></span></div></>}
         {view==='learn'&&current&&<><button className="back-link" onClick={()=>setLessonId(null)}><ArrowLeft size={15}/> К списку модулей</button><div className="lesson-hero"><div className="lesson-icon large-icon"><current.icon size={25}/></div><div><small>MODULE {current.n} / {current.category}</small><h1>{current.title}</h1><p>{current.desc}</p><span><Clock3 size={13}/> {current.time}　<Zap size={13}/> {current.xp} XP　<GraduationCap size={13}/> {current.level}</span></div></div><div className="lesson-layout"><article><div className="brief"><small>MISSION BRIEF</small><p>{current.summary}</p></div>{current.sections.map((s,i)=><section className="lesson-section" key={s[0]}><b>0{i+1}</b><div><h2>{s[0]}</h2><p>{s[1]}</p>{i===1&&current.id==='cmd'&&<div className="command-list">{[['dir','Показать файлы и папки'],['cd','Показать или сменить каталог'],['cd ..','Перейти на уровень выше'],['cls','Очистить окно'],['mkdir practice','Создать папку practice'],['type readme.txt','Прочитать текстовый файл']].map(c=><div key={c[0]}><code>{c[0]}</code><span>{c[1]}</span><button onClick={()=>quick(c[0])}><ArrowUpRight size={13}/></button></div>)}</div>}</div></section>)}<div className="task"><small><Crosshair size={15}/> ТВОЁ ЗАДАНИЕ <b>+{current.xp} XP</b></small><p>{current.task}</p><div><button className="secondary" onClick={()=>current.id==='python'?go('pythonlab'):quick(current.command)}>{current.id==='python'?<Code2 size={14}/>:<Terminal size={14}/>} {current.id==='python'?'Открыть Python IDE':'Выполнить в терминале'}</button><button className="primary" disabled={done.includes(current.id)} onClick={complete}>{done.includes(current.id)?<><Check size={14}/> Урок завершён</>:<>Отметить выполненным <ArrowRight size={14}/></>}</button></div></div></article><aside className="checklist"><small>MODULE CHECKLIST</small><b>Что ты освоишь</b>{['Основные понятия','Рабочие команды','Практический пример','Самостоятельное задание'].map(x=><span key={x}><CheckCircle2 size={14}/>{x}</span>)}<hr/><strong><Zap size={15}/> +{current.xp} XP</strong><small>за завершение</small></aside></div></>}
         {view==='terminal'&&<><div className="page-intro"><div><small>PRACTICE ENVIRONMENT / LOCAL INSTANCE</small><h1>Терминал<span>.</span></h1><p>Тренируйся вводить команды и смотри, что они делают. Здесь всё работает в безопасной симуляции.</p></div><div className="sandbox"><i/> SANDBOX ONLINE</div></div><div className="terminal-layout"><TerminalBox lines={lines} value={value} setValue={setValue} submit={submit} inputRef={inputRef} quick={quick} large/><aside className="guide"><small>FIELD GUIDE / 001</small><h3>Как пользоваться</h3><ol><li><b>01</b><span>Кликни по строке после символа <code>$</code>.</span></li><li><b>02</b><span>Введи команду, например <code>help</code>.</span></li><li><b>03</b><span>Нажми Enter и изучи ответ системы.</span></li></ol><div className="warning"><ShieldCheck size={16}/><p>Это учебная симуляция. Команды не запускаются на твоём компьютере и не обращаются к чужим системам.</p></div><small className="try">ПОПРОБУЙ</small>{['dir','cd','ipconfig','ping 192.168.56.1','whoami'].map(x=><button className="try-btn" key={x} onClick={()=>quick(x)}><code>{x}</code><ArrowUpRight size={13}/></button>)}</aside></div></>}
-        {view==='pythonlab'&&<PythonLab/>}
+        {view==='pythonlab'&&<PythonLab completed={pythonPassed} onPass={id=>{if(!pythonPassed.includes(id)){setPythonPassed(p=>[...p,id]);setToast('Python-задание выполнено · +30 XP')}}}/ >}
         {view==='missions'&&<Missions passed={passed} onPass={id=>{if(!passed.includes(id)){setPassed(p=>[...p,id]);setToast('Миссия выполнена · +'+missions.find(m=>m.id===id).xp+' XP')}}}/>}
-        {view==='profile'&&<><div className="page-intro"><div><small>IDENTITY / TRAINEE PROFILE</small><h1>Профиль<span>.</span></h1><p>Твой прогресс сохраняется в этом браузере на этом устройстве.</p></div><div className="counter"><b>NS-0001</b><small>OPERATIVE ID</small></div></div><div className="profile-hero"><div className="profile-avatar"><UserRound size={30}/></div><div><small>NIGHTSHIFT OPERATIVE</small><h2>Новичок лаборатории</h2><p>Профиль создан автоматически. Имя и аккаунт пока не требуются.</p></div><div className="rank"><span>ТЕКУЩИЙ РАНГ</span><b>{rank}</b></div></div><div className="stats profile-stats"><div><span><Zap/></span><small>ОПЫТ</small><b>{xp} XP</b><em>До следующего ранга: {Math.max(0,(xp>=600?1000:xp>=240?600:240)-xp)} XP</em></div><div><span><BookOpen/></span><small>УРОКИ</small><b>{done.length} / 6</b><em>Учебные модули</em></div><div><span><Trophy/></span><small>МИССИИ</small><b>{passed.length} / 3</b><em>Практические испытания</em></div></div><Heading over="ACHIEVEMENTS / BADGES" title="Достижения"/><div className="badges">{[[Rocket,'Первый шаг','Заверши первый урок',done.length>0],[Crosshair,'Полевой агент','Пройди первую миссию',passed.length>0],[Code2,'Уже в коде','Заверши три урока',done.length>=3],[Award,'Чистая работа','Выполни все миссии',passed.length===3]].map(([Icon,name,desc,yes])=><div className={yes?'badge unlocked':'badge'} key={name}><Icon size={20}/><b>{name}</b><small>{desc}</small></div>)}</div></>}
+        {view==='profile'&&<><div className="page-intro"><div><small>IDENTITY / TRAINEE PROFILE</small><h1>Профиль<span>.</span></h1><p>Твой прогресс сохраняется в этом браузере на этом устройстве.</p></div><div className="counter"><b>NS-0001</b><small>OPERATIVE ID</small></div></div><div className="profile-hero"><div className="profile-avatar"><UserRound size={30}/></div><div><small>NIGHTSHIFT OPERATIVE</small><h2>Новичок лаборатории</h2><p>Профиль создан автоматически. Имя и аккаунт пока не требуются.</p></div><div className="rank"><span>ТЕКУЩИЙ РАНГ</span><b>{rank}</b></div></div><div className="stats profile-stats"><div><span><Zap/></span><small>ОПЫТ</small><b>{xp} XP</b><em>До следующего ранга: {Math.max(0,(xp>=600?1000:xp>=240?600:240)-xp)} XP</em></div><div><span><BookOpen/></span><small>УРОКИ</small><b>{done.length} / 6</b><em>Учебные модули</em></div><div><span><Trophy/></span><small>МИССИИ</small><b>{passed.length} / 3</b><em>Практические испытания</em></div></div><Heading over="ACHIEVEMENTS / BADGES" title="Достижения"/><div className="badges">{[[Rocket,'Первый шаг','Заверши первый урок',done.length>0],[Crosshair,'Полевой агент','Пройди первую миссию',passed.length>0],[Code2,'Уже в коде','Заверши три урока',done.length>=3],[Code2,'Python-пилот','Выполни Python-задание',pythonPassed.length>0],[Award,'Чистая работа','Выполни все миссии',passed.length===3]].map(([Icon,name,desc,yes])=><div className={yes?'badge unlocked':'badge'} key={name}><Icon size={20}/><b>{name}</b><small>{desc}</small></div>)}</div></>}
       </main><footer><span>© NIGHTSHIFT ACADEMY</span><span><ShieldCheck size={13}/> LEARN RESPONSIBLY. BUILD SOMETHING REAL.</span><span>BUILD 01.1.0</span></footer>
     </div>{toast&&<div className="toast"><CheckCircle2 size={17}/>{toast}</div>}
   </div>;
@@ -112,8 +113,21 @@ const pythonExamples = [
   {id:'functions',name:'05 / FUNCTIONS',label:'Функции',description:'Создай функцию и вызови её.',code:'def greet(name):\n    return f"Привет, {name}!"\n\nprint(greet("NIGHTSHIFT"))'}
 ];
 
-function PythonLab(){
+const pythonChallenges = [
+  {id:'py1',name:'Первые строки',task:'Выведи в консоль точную строку: Hello, NIGHTSHIFT!',starter:'# Используй print(...)
+',expected:'Hello, NIGHTSHIFT!'},
+  {id:'py2',name:'Переменная agent',task:'Создай переменную agent со значением guest и выведи её значение.',starter:'# Создай переменную agent
+',expected:'guest'},
+  {id:'py3',name:'Цикл на три шага',task:'Напиши цикл for, который выводит числа 1, 2 и 3, каждое с новой строки.',starter:'# Используй for и range(...)
+',expected:'1
+2
+3'}
+];
+
+function PythonLab({completed=[],onPass=()=>{}}){
   const [example,setExample]=useState('hello');
+  const [challengeId,setChallengeId]=useState('py1');
+  const [challengeFeedback,setChallengeFeedback]=useState('');
   const [code,setCode]=useState(()=>{try{return localStorage.getItem('nightshift-python-code-v1')||pythonExamples[0].code}catch{return pythonExamples[0].code}});
   const [output,setOutput]=useState('Здесь появится результат выполнения программы.');
   const [status,setStatus]=useState('idle');
@@ -121,6 +135,13 @@ function PythonLab(){
   const workerRef=useRef(null);
   const runIdRef=useRef(0);
   const timerRef=useRef(null);
+  const challengeRef=useRef(null);
+  const completedRef=useRef(completed);
+  const onPassRef=useRef(onPass);
+  const activeChallenge=pythonChallenges.find(x=>x.id===challengeId)||null;
+  challengeRef.current=activeChallenge;
+  completedRef.current=completed;
+  onPassRef.current=onPass;
 
   useEffect(()=>{try{localStorage.setItem('nightshift-python-code-v1',code)}catch{}},[code]);
   useEffect(()=>()=>{if(timerRef.current)clearTimeout(timerRef.current);workerRef.current?.terminate()},[]);
@@ -155,6 +176,17 @@ function PythonLab(){
         if(data.errors)parts.push('STDERR:\n'+data.errors);
         if(data.error)parts.push(data.error);
         setOutput(parts.join('\n\n')||'Программа завершилась без вывода. Добавь print(...), чтобы увидеть результат.');
+        const challenge=challengeRef.current;
+        if(challenge){
+          const actual=(data.output||'').replace(/\r\n/g,'\n').trim();
+          if(!data.error&&actual===challenge.expected){
+            if(!completedRef.current.includes(challenge.id)){
+              onPassRef.current(challenge.id);
+              setChallengeFeedback('Проверка пройдена. Награда добавлена в профиль.');
+            }else setChallengeFeedback('Это задание уже засчитано. Можешь продолжать экспериментировать.');
+          }else if(data.error)setChallengeFeedback('В коде есть ошибка. Исправь её и запусти программу ещё раз.');
+          else setChallengeFeedback('Результат пока не совпадает с заданием. Проверь вывод и попробуй снова.');
+        }
         setStatus(data.error?'error':'ready');
         setBusy(false);
       }
@@ -189,18 +221,32 @@ function PythonLab(){
   };
   const chooseExample=item=>{
     setExample(item.id);
+    setChallengeId(null);
+    setChallengeFeedback('');
     setCode(item.code);
     setOutput('Пример загружен. Запусти его, чтобы увидеть результат.');
     setStatus('idle');
   };
+  const chooseChallenge=item=>{
+    setChallengeId(item.id);
+    setChallengeFeedback('');
+    setCode(item.starter);
+    setOutput('Задание загружено. Напиши решение и запусти код для автоматической проверки.');
+    setStatus('idle');
+  };
   const reset=()=>{
-    const item=pythonExamples.find(x=>x.id===example)||pythonExamples[0];
-    setCode(item.code);
-    setOutput('Код восстановлен до исходного примера.');
+    if(activeChallenge){
+      setCode(activeChallenge.starter);
+      setOutput('Шаблон задания восстановлен.');
+    }else{
+      const item=pythonExamples.find(x=>x.id===example)||pythonExamples[0];
+      setCode(item.code);
+      setOutput('Код восстановлен до исходного примера.');
+    }
+    setChallengeFeedback('');
     setStatus('idle');
   };
   const statusLabel={idle:'PYTHON IDLE',loading:'ЗАГРУЗКА PYTHON',running:'ВЫПОЛНЕНИЕ КОДА',ready:'ГОТОВ К РАБОТЕ',error:'ТРЕБУЕТСЯ ПРОВЕРКА'}[status];
-  const activeExample=pythonExamples.find(x=>x.id===example)||pythonExamples[0];
 
   return <>
     <div className="page-intro">
@@ -234,7 +280,11 @@ function PythonLab(){
           {pythonExamples.map(item=><button key={item.id} className={example===item.id?'selected':''} onClick={()=>chooseExample(item)}><span><b>{item.name}</b><small>{item.label}</small></span><ArrowUpRight size={14}/></button>)}
         </div>
         <div className="python-hint"><ShieldCheck size={17}/><div><b>Локальная среда</b><p>Python запускается в WebAssembly внутри отдельного Worker. Код не отправляется на сервер NIGHTSHIFT. Для загрузки среды нужен интернет.</p></div></div>
-        <div className="python-task"><small>YOUR NEXT MOVE</small><b>{activeExample.description}</b><span>Измени код и запусти его ещё раз. Экспериментируй с числами и текстом.</span></div>
+        <div className="python-challenges">
+          <small>FIELD TASKS / 03</small><h3>Практика с проверкой</h3><p>Реши небольшие задачи. За каждую правильно выполненную получишь 30 XP.</p>
+          {pythonChallenges.map(item=><button key={item.id} className={challengeId===item.id?'selected':''} onClick={()=>chooseChallenge(item)}><span><b>{item.name}</b><small>{completed.includes(item.id)?'ВЫПОЛНЕНО':'+30 XP'}</small></span>{completed.includes(item.id)?<CheckCircle2 size={15}/>:<ArrowUpRight size={14}/>}</button>)}
+          <div className="python-challenge-info"><small>ACTIVE TASK</small><b>{activeChallenge?activeChallenge.name:'Сначала выбери задание'}</b><p>{activeChallenge?activeChallenge.task:'Выбери одно из трёх заданий выше, чтобы загрузить стартовый шаблон.'}</p><em>{challengeFeedback||'Проверка запускается автоматически после выполнения кода.'}</em></div>
+        </div>
       </aside>
     </div>
   </>;
