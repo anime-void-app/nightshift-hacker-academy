@@ -139,7 +139,7 @@ export default function App(){
     else if(cmd==='mkdir'){
       const name=args.replace(/^"|"$/g,'').trim();
       if(!name)out=[{kind:'error',text:'Укажи имя папки. Пример: mkdir practice'}];
-      else if(/[\\/:*?"<>|]/.test(name))out=[{kind:'error',text:'Имя папки содержит недопустимые символы.'}];
+      else if(['\\','/',':','*','?','"','<','>','|'].some(char=>name.includes(char)))out=[{kind:'error',text:'Имя папки содержит недопустимые символы.'}];
       else{
         const target=joinPath(cwd,name);
         const exists=directories.some(path=>path.toLowerCase()===target.toLowerCase())||Object.keys(fileMap).some(path=>path.toLowerCase()===target.toLowerCase());
@@ -159,7 +159,7 @@ export default function App(){
       if(!redirect)out=[{kind:'plain',text:args}];
       else{
         const name=redirect[2].trim().replace(/^"|"$/g,'');
-        if(!name||/[\\/:*?"<>|]/.test(name))out=[{kind:'error',text:'Укажи корректное имя файла.'}];
+        if(!name||['\\','/',':','*','?','"','<','>','|'].some(char=>name.includes(char)))out=[{kind:'error',text:'Укажи корректное имя файла.'}];
         else{
           const target=joinPath(cwd,name);
           setFileMap(files=>({...files,[target]:redirect[1]}));
