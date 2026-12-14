@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity, ArrowLeft, ArrowRight, ArrowUpRight, Award, BookOpen, Braces,
   Check, CheckCircle2, ChevronRight, Clock3, Code2, Command, Crosshair,
-  Folder, Gauge, GraduationCap, Menu, Network, Play, Rocket, Shield,
+  Folder, Gauge, GraduationCap, Menu, Network, Play, Rocket, RotateCcw, Shield,
   ShieldCheck, Terminal, Trophy, UserRound, Wifi, X, Zap
 } from 'lucide-react';
 
@@ -76,12 +76,13 @@ export default function App(){
     setLines(p=>[...p,{kind:'command',text:input},...out]);setValue('');
   };
   const submit=e=>{e.preventDefault();run(value)};
-  const navTitle={home:'OVERVIEW',learn:'LEARNING DATABASE',terminal:'LOCAL TERMINAL',missions:'FIELD OPERATIONS',profile:'OPERATIVE PROFILE'};
+  const navTitle={home:'OVERVIEW',learn:'LEARNING DATABASE',terminal:'LOCAL TERMINAL',pythonlab:'PYTHON LAB',missions:'FIELD OPERATIONS',profile:'OPERATIVE PROFILE'};
   return <div className="app">
     <div className="noise"/><aside className={'sidebar '+(mobile?'show':'')}><Brand/><div className="side-rule"/><small className="nav-label">MAINFRAME</small><nav>
       <NavButton icon={Gauge} label="Обзор" active={view==='home'} onClick={()=>go('home')}/>
       <NavButton icon={BookOpen} label="Обучение" active={view==='learn'} badge="06" onClick={()=>go('learn')}/>
       <NavButton icon={Terminal} label="Терминал" active={view==='terminal'} onClick={()=>go('terminal')}/>
+      <NavButton icon={Code2} label="Python IDE" active={view==='pythonlab'} badge="LIVE" onClick={()=>go('pythonlab')}/>
       <NavButton icon={Crosshair} label="Миссии" active={view==='missions'} badge={passed.length+'/3'} onClick={()=>go('missions')}/>
     </nav><small className="nav-label personal">PERSONAL</small><nav><NavButton icon={UserRound} label="Профиль" active={view==='profile'} onClick={()=>go('profile')}/></nav><div className="side-spacer"/><div className="lab-status"><span><i/> LAB STATUS</span><b>Все системы работают</b><small>Локальная учебная среда активна.</small><div className="equalizer">{Array.from({length:18},(_,i)=><i key={i}/>)}</div></div><div className="side-user"><div>G</div><span><b>GUEST OPERATIVE</b><small>УРОВЕНЬ 01 · {rank}</small></span><i/></div><small className="version">NIGHTSHIFT BUILD 01.0.0 <span>© 2026</span></small><button className="close-menu" onClick={()=>setMobile(false)}><X/></button></aside>
     {mobile&&<button className="backdrop" onClick={()=>setMobile(false)}/>}
@@ -92,13 +93,151 @@ export default function App(){
           <div className="dashboard"><section><Heading over="01 / LEARNING PATH" title="Твоя траектория" action="Все уроки" onAction={()=>go('learn')}/><div className="lesson-list">{lessons.slice(0,3).map(l=><LessonCard key={l.id} lesson={l} done={done.includes(l.id)} small onClick={()=>openLesson(l.id)}/>)}</div><div className="mission-promo"><div><Crosshair size={20}/></div><section><small>FIELD TRAINING / TODAY</small><b>Теория без практики — просто вкладка в браузере.</b><p>Закрепи знания короткими заданиями в разделе миссий.</p></section><button onClick={()=>go('missions')}><ArrowUpRight size={18}/></button></div></section>
           <aside><div className="progress-card"><small>YOUR PROGRESS <i/></small><div className="progress-main"><ProgressRing value={Math.round(done.length/lessons.length*100)}/><div><b>{done.length?Math.round(done.length/lessons.length*100)+'% пройдено':'Путь начинается'}</b><span>{done.length} из 6 учебных модулей</span></div></div><div className="track"><i style={{width:(done.length/lessons.length*100)+'%'}}/></div><div className="rank"><span>ТЕКУЩИЙ РАНГ</span><b>{rank}</b></div></div><div className="terminal-card"><div className="card-title"><section><small>02 / PRACTICE</small><b>Терминал</b></section><button onClick={()=>go('terminal')}><ArrowUpRight size={16}/></button></div><div className="term-preview"><small><i/><i/><i/> <span>LOCAL SHELL</span></small><p><b>guest@nightshift</b>:~$ <em>help</em></p><p className="muted">Список доступных команд...</p><p>guest@nightshift:~$ <i/></p></div><button className="open-lab" onClick={()=>go('terminal')}>ОТКРЫТЬ ЛАБОРАТОРИЮ <ArrowRight size={13}/></button></div><div className="quote"><b>“</b><p>Не пытайся выглядеть умным. Стань человеком, который понимает, как всё работает.</p><small>— NIGHTSHIFT FIELD NOTE 001</small></div></aside></div></>}
         {view==='learn'&&!current&&<><div className="page-intro"><div><small>KNOWLEDGE DATABASE / 06 MODULES</small><h1>Обучение<span>.</span></h1><p>Шесть ступеней от первой команды до основ безопасной работы с системами.</p></div><div className="counter"><b>{String(done.length).padStart(2,'0')}<i>/06</i></b><small>ЗАВЕРШЕНО</small></div></div><div className="learning-grid">{lessons.map(l=><LessonCard key={l.id} lesson={l} done={done.includes(l.id)} onClick={()=>openLesson(l.id)}/>)}</div><div className="safe-note"><ShieldCheck size={18}/><span><b>Практика в безопасной среде</b><small>Терминальные команды симулируются в браузере. Для реальных экспериментов используй собственные устройства и учебные стенды.</small></span></div></>}
-        {view==='learn'&&current&&<><button className="back-link" onClick={()=>setLessonId(null)}><ArrowLeft size={15}/> К списку модулей</button><div className="lesson-hero"><div className="lesson-icon large-icon"><current.icon size={25}/></div><div><small>MODULE {current.n} / {current.category}</small><h1>{current.title}</h1><p>{current.desc}</p><span><Clock3 size={13}/> {current.time}　<Zap size={13}/> {current.xp} XP　<GraduationCap size={13}/> {current.level}</span></div></div><div className="lesson-layout"><article><div className="brief"><small>MISSION BRIEF</small><p>{current.summary}</p></div>{current.sections.map((s,i)=><section className="lesson-section" key={s[0]}><b>0{i+1}</b><div><h2>{s[0]}</h2><p>{s[1]}</p>{i===1&&current.id==='cmd'&&<div className="command-list">{[['dir','Показать файлы и папки'],['cd','Показать или сменить каталог'],['cd ..','Перейти на уровень выше'],['cls','Очистить окно'],['mkdir practice','Создать папку practice'],['type readme.txt','Прочитать текстовый файл']].map(c=><div key={c[0]}><code>{c[0]}</code><span>{c[1]}</span><button onClick={()=>quick(c[0])}><ArrowUpRight size={13}/></button></div>)}</div>}</div></section>)}<div className="task"><small><Crosshair size={15}/> ТВОЁ ЗАДАНИЕ <b>+{current.xp} XP</b></small><p>{current.task}</p><div><button className="secondary" onClick={()=>quick(current.command)}><Terminal size={14}/> Выполнить в терминале</button><button className="primary" disabled={done.includes(current.id)} onClick={complete}>{done.includes(current.id)?<><Check size={14}/> Урок завершён</>:<>Отметить выполненным <ArrowRight size={14}/></>}</button></div></div></article><aside className="checklist"><small>MODULE CHECKLIST</small><b>Что ты освоишь</b>{['Основные понятия','Рабочие команды','Практический пример','Самостоятельное задание'].map(x=><span key={x}><CheckCircle2 size={14}/>{x}</span>)}<hr/><strong><Zap size={15}/> +{current.xp} XP</strong><small>за завершение</small></aside></div></>}
+        {view==='learn'&&current&&<><button className="back-link" onClick={()=>setLessonId(null)}><ArrowLeft size={15}/> К списку модулей</button><div className="lesson-hero"><div className="lesson-icon large-icon"><current.icon size={25}/></div><div><small>MODULE {current.n} / {current.category}</small><h1>{current.title}</h1><p>{current.desc}</p><span><Clock3 size={13}/> {current.time}　<Zap size={13}/> {current.xp} XP　<GraduationCap size={13}/> {current.level}</span></div></div><div className="lesson-layout"><article><div className="brief"><small>MISSION BRIEF</small><p>{current.summary}</p></div>{current.sections.map((s,i)=><section className="lesson-section" key={s[0]}><b>0{i+1}</b><div><h2>{s[0]}</h2><p>{s[1]}</p>{i===1&&current.id==='cmd'&&<div className="command-list">{[['dir','Показать файлы и папки'],['cd','Показать или сменить каталог'],['cd ..','Перейти на уровень выше'],['cls','Очистить окно'],['mkdir practice','Создать папку practice'],['type readme.txt','Прочитать текстовый файл']].map(c=><div key={c[0]}><code>{c[0]}</code><span>{c[1]}</span><button onClick={()=>quick(c[0])}><ArrowUpRight size={13}/></button></div>)}</div>}</div></section>)}<div className="task"><small><Crosshair size={15}/> ТВОЁ ЗАДАНИЕ <b>+{current.xp} XP</b></small><p>{current.task}</p><div><button className="secondary" onClick={()=>current.id==='python'?go('pythonlab'):quick(current.command)}>{current.id==='python'?<Code2 size={14}/>:<Terminal size={14}/>} {current.id==='python'?'Открыть Python IDE':'Выполнить в терминале'}</button><button className="primary" disabled={done.includes(current.id)} onClick={complete}>{done.includes(current.id)?<><Check size={14}/> Урок завершён</>:<>Отметить выполненным <ArrowRight size={14}/></>}</button></div></div></article><aside className="checklist"><small>MODULE CHECKLIST</small><b>Что ты освоишь</b>{['Основные понятия','Рабочие команды','Практический пример','Самостоятельное задание'].map(x=><span key={x}><CheckCircle2 size={14}/>{x}</span>)}<hr/><strong><Zap size={15}/> +{current.xp} XP</strong><small>за завершение</small></aside></div></>}
         {view==='terminal'&&<><div className="page-intro"><div><small>PRACTICE ENVIRONMENT / LOCAL INSTANCE</small><h1>Терминал<span>.</span></h1><p>Тренируйся вводить команды и смотри, что они делают. Здесь всё работает в безопасной симуляции.</p></div><div className="sandbox"><i/> SANDBOX ONLINE</div></div><div className="terminal-layout"><TerminalBox lines={lines} value={value} setValue={setValue} submit={submit} inputRef={inputRef} quick={quick} large/><aside className="guide"><small>FIELD GUIDE / 001</small><h3>Как пользоваться</h3><ol><li><b>01</b><span>Кликни по строке после символа <code>$</code>.</span></li><li><b>02</b><span>Введи команду, например <code>help</code>.</span></li><li><b>03</b><span>Нажми Enter и изучи ответ системы.</span></li></ol><div className="warning"><ShieldCheck size={16}/><p>Это учебная симуляция. Команды не запускаются на твоём компьютере и не обращаются к чужим системам.</p></div><small className="try">ПОПРОБУЙ</small>{['dir','cd','ipconfig','ping 192.168.56.1','whoami'].map(x=><button className="try-btn" key={x} onClick={()=>quick(x)}><code>{x}</code><ArrowUpRight size={13}/></button>)}</aside></div></>}
+        {view==='pythonlab'&&<PythonLab/>}
         {view==='missions'&&<Missions passed={passed} onPass={id=>{if(!passed.includes(id)){setPassed(p=>[...p,id]);setToast('Миссия выполнена · +'+missions.find(m=>m.id===id).xp+' XP')}}}/>}
         {view==='profile'&&<><div className="page-intro"><div><small>IDENTITY / TRAINEE PROFILE</small><h1>Профиль<span>.</span></h1><p>Твой прогресс сохраняется в этом браузере на этом устройстве.</p></div><div className="counter"><b>NS-0001</b><small>OPERATIVE ID</small></div></div><div className="profile-hero"><div className="profile-avatar"><UserRound size={30}/></div><div><small>NIGHTSHIFT OPERATIVE</small><h2>Новичок лаборатории</h2><p>Профиль создан автоматически. Имя и аккаунт пока не требуются.</p></div><div className="rank"><span>ТЕКУЩИЙ РАНГ</span><b>{rank}</b></div></div><div className="stats profile-stats"><div><span><Zap/></span><small>ОПЫТ</small><b>{xp} XP</b><em>До следующего ранга: {Math.max(0,(xp>=600?1000:xp>=240?600:240)-xp)} XP</em></div><div><span><BookOpen/></span><small>УРОКИ</small><b>{done.length} / 6</b><em>Учебные модули</em></div><div><span><Trophy/></span><small>МИССИИ</small><b>{passed.length} / 3</b><em>Практические испытания</em></div></div><Heading over="ACHIEVEMENTS / BADGES" title="Достижения"/><div className="badges">{[[Rocket,'Первый шаг','Заверши первый урок',done.length>0],[Crosshair,'Полевой агент','Пройди первую миссию',passed.length>0],[Code2,'Уже в коде','Заверши три урока',done.length>=3],[Award,'Чистая работа','Выполни все миссии',passed.length===3]].map(([Icon,name,desc,yes])=><div className={yes?'badge unlocked':'badge'} key={name}><Icon size={20}/><b>{name}</b><small>{desc}</small></div>)}</div></>}
-      </main><footer><span>© NIGHTSHIFT ACADEMY</span><span><ShieldCheck size={13}/> LEARN RESPONSIBLY. BUILD SOMETHING REAL.</span><span>BUILD 01.0.0</span></footer>
+      </main><footer><span>© NIGHTSHIFT ACADEMY</span><span><ShieldCheck size={13}/> LEARN RESPONSIBLY. BUILD SOMETHING REAL.</span><span>BUILD 01.1.0</span></footer>
     </div>{toast&&<div className="toast"><CheckCircle2 size={17}/>{toast}</div>}
   </div>;
+}
+
+
+const pythonExamples = [
+  {id:'hello',name:'01 / HELLO WORLD',label:'Первая программа',description:'Выведи текст в консоль с помощью print().',code:'# Моя первая программа\nprint("Hello, NIGHTSHIFT!")\nprint("Я учусь программировать.")'},
+  {id:'variables',name:'02 / VARIABLES',label:'Переменные',description:'Сохрани данные в переменные и выведи их.',code:'username = "operator"\nlevel = 1\n\nprint("Оперативник:", username)\nprint("Уровень:", level)'},
+  {id:'conditions',name:'03 / CONDITIONS',label:'Условия',description:'Программа выбирает действие по значению score.',code:'score = 75\n\nif score >= 60:\n    print("Доступ открыт")\nelse:\n    print("Нужно повторить материал")'},
+  {id:'loops',name:'04 / LOOPS',label:'Циклы',description:'Повтори действие пять раз с помощью for.',code:'for number in range(1, 6):\n    print("Шаг", number)'},
+  {id:'functions',name:'05 / FUNCTIONS',label:'Функции',description:'Создай функцию и вызови её.',code:'def greet(name):\n    return f"Привет, {name}!"\n\nprint(greet("NIGHTSHIFT"))'}
+];
+
+function PythonLab(){
+  const [example,setExample]=useState('hello');
+  const [code,setCode]=useState(()=>{try{return localStorage.getItem('nightshift-python-code-v1')||pythonExamples[0].code}catch{return pythonExamples[0].code}});
+  const [output,setOutput]=useState('Здесь появится результат выполнения программы.');
+  const [status,setStatus]=useState('idle');
+  const [busy,setBusy]=useState(false);
+  const workerRef=useRef(null);
+  const runIdRef=useRef(0);
+  const timerRef=useRef(null);
+
+  useEffect(()=>{try{localStorage.setItem('nightshift-python-code-v1',code)}catch{}},[code]);
+  useEffect(()=>()=>{if(timerRef.current)clearTimeout(timerRef.current);workerRef.current?.terminate()},[]);
+
+  const stopWorker=()=>{
+    if(workerRef.current){workerRef.current.terminate();workerRef.current=null}
+  };
+  const createWorker=()=>{
+    const worker=new Worker(import.meta.env.BASE_URL+'python-worker.js',{type:'module'});
+    worker.onmessage=event=>{
+      const data=event.data||{};
+      if(data.id!==runIdRef.current)return;
+      if(data.type==='status'){
+        setStatus(data.status||'loading');
+        if(data.status==='running'){
+          if(timerRef.current)clearTimeout(timerRef.current);
+          timerRef.current=setTimeout(()=>{
+            if(runIdRef.current===data.id){
+              stopWorker();
+              setBusy(false);
+              setStatus('error');
+              setOutput('Превышено время выполнения (12 секунд). Проверь цикл: возможно, он никогда не завершается.');
+            }
+          },12000);
+        }
+        return;
+      }
+      if(data.type==='result'){
+        if(timerRef.current)clearTimeout(timerRef.current);
+        const parts=[];
+        if(data.output)parts.push(data.output);
+        if(data.errors)parts.push('STDERR:\n'+data.errors);
+        if(data.error)parts.push(data.error);
+        setOutput(parts.join('\n\n')||'Программа завершилась без вывода. Добавь print(...), чтобы увидеть результат.');
+        setStatus(data.error?'error':'ready');
+        setBusy(false);
+      }
+    };
+    worker.onerror=()=>{
+      if(timerRef.current)clearTimeout(timerRef.current);
+      stopWorker();
+      setBusy(false);
+      setStatus('error');
+      setOutput('Не удалось запустить Python Worker. Проверь подключение к CDN и обнови страницу.');
+    };
+    workerRef.current=worker;
+    return worker;
+  };
+  const run=()=>{
+    if(busy)return;
+    const id=++runIdRef.current;
+    setBusy(true);
+    setStatus('loading');
+    setOutput('Запускаю Python WebAssembly. Первый запуск может занять несколько секунд...');
+    if(timerRef.current)clearTimeout(timerRef.current);
+    const worker=workerRef.current||createWorker();
+    timerRef.current=setTimeout(()=>{
+      if(runIdRef.current===id){
+        stopWorker();
+        setBusy(false);
+        setStatus('error');
+        setOutput('Среда Python не загрузилась за 60 секунд. Проверь подключение к интернету и попробуй ещё раз.');
+      }
+    },60000);
+    worker.postMessage({type:'run',id,code});
+  };
+  const chooseExample=item=>{
+    setExample(item.id);
+    setCode(item.code);
+    setOutput('Пример загружен. Запусти его, чтобы увидеть результат.');
+    setStatus('idle');
+  };
+  const reset=()=>{
+    const item=pythonExamples.find(x=>x.id===example)||pythonExamples[0];
+    setCode(item.code);
+    setOutput('Код восстановлен до исходного примера.');
+    setStatus('idle');
+  };
+  const statusLabel={idle:'PYTHON IDLE',loading:'ЗАГРУЗКА PYTHON',running:'ВЫПОЛНЕНИЕ КОДА',ready:'ГОТОВ К РАБОТЕ',error:'ТРЕБУЕТСЯ ПРОВЕРКА'}[status];
+  const activeExample=pythonExamples.find(x=>x.id===example)||pythonExamples[0];
+
+  return <>
+    <div className="page-intro">
+      <div><small>CODE ENVIRONMENT / WEBASSEMBLY RUNTIME</small><h1>Python IDE<span>.</span></h1><p>Пиши настоящий Python-код и запускай его прямо в браузере. Без установки Python на компьютер.</p></div>
+      <div className="sandbox"><i/> BROWSER RUNTIME</div>
+    </div>
+    <div className="python-layout">
+      <section className="python-main">
+        <div className="python-editor">
+          <div className="python-editor-head">
+            <span><Code2 size={14}/> main.py <i>•</i></span>
+            <small>PYTHON 3 · WEBASSEMBLY</small>
+          </div>
+          <div className="python-edit-area">
+            <div className="python-lines" aria-hidden="true">{code.split('\n').map((_,i)=><span key={i}>{String(i+1).padStart(2,'0')}</span>)}</div>
+            <textarea value={code} onChange={e=>setCode(e.target.value)} onKeyDown={e=>{if(e.key==='Tab'){e.preventDefault();const el=e.currentTarget;const start=el.selectionStart;const end=el.selectionEnd;const next=code.slice(0,start)+'    '+code.slice(end);setCode(next);requestAnimationFrame(()=>{el.selectionStart=el.selectionEnd=start+4})}}} spellCheck={false} autoCapitalize="off" autoCorrect="off" aria-label="Python code editor" />
+          </div>
+          <div className="python-toolbar">
+            <span className={'python-state '+status}><i/>{statusLabel}</span>
+            <div><button className="secondary" onClick={reset} disabled={busy}><RotateCcw size={13}/> Сбросить</button><button className="primary" onClick={run} disabled={busy}><Play size={13} fill="currentColor"/>{busy?'Выполняется...':'Запустить код'}</button></div>
+          </div>
+        </div>
+        <div className="python-output">
+          <div className="python-output-head"><span><Terminal size={13}/> OUTPUT / CONSOLE</span><small>{status==='ready'?'EXECUTION FINISHED':status==='error'?'EXECUTION ERROR':'AWAITING EXECUTION'}</small></div>
+          <pre>{output}</pre>
+        </div>
+      </section>
+      <aside className="python-aside">
+        <div className="python-examples">
+          <small>CODE SNIPPETS / 05</small><h3>Примеры кода</h3><p>Выбери пример, изучи его и измени самостоятельно.</p>
+          {pythonExamples.map(item=><button key={item.id} className={example===item.id?'selected':''} onClick={()=>chooseExample(item)}><span><b>{item.name}</b><small>{item.label}</small></span><ArrowUpRight size={14}/></button>)}
+        </div>
+        <div className="python-hint"><ShieldCheck size={17}/><div><b>Локальная среда</b><p>Python запускается в WebAssembly внутри отдельного Worker. Код не отправляется на сервер NIGHTSHIFT. Для загрузки среды нужен интернет.</p></div></div>
+        <div className="python-task"><small>YOUR NEXT MOVE</small><b>{activeExample.description}</b><span>Измени код и запусти его ещё раз. Экспериментируй с числами и текстом.</span></div>
+      </aside>
+    </div>
+  </>;
 }
 
 function Missions({passed,onPass}){
