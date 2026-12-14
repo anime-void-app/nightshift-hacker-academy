@@ -90,24 +90,97 @@ export default function App(){
   const complete=()=>{if(current&&!done.includes(current.id)){setDone(p=>[...p,current.id]);setToast('Модуль завершён · +'+current.xp+' XP')}};
   const quick=cmd=>{setView('terminal');setLessonId(null);setValue(cmd);setMobile(false);setTimeout(()=>inputRef.current?.focus(),80)};
   const run=raw=>{
-    const input=raw.trim();if(!input)return;
-    const cmd=input.toLowerCase().split(/\s+/)[0],args=input.slice(cmd.length).trim();
+    const input=raw.trim();
+    if(!input)return;
+    const cmd=input.toLowerCase().split(/\s+/)[0];
+    const args=input.slice(cmd.length).trim();
+    const cwdLabel=cwd==='C:\\'?'C:':cwd.replace('C:\\NIGHTSHIFT','~');
+    const prompt='guest@nightshift:'+cwdLabel+'$';
     if(cmd==='clear'||cmd==='cls'){setLines([]);setValue('');return}
     let out=[];
-    if(cmd==='help')out=['ДОСТУПНЫЕ КОМАНДЫ','help       — список команд','dir / ls   — содержимое каталога','cd         — текущая папка','pwd        — показать путь','whoami     — текущий пользователь','ipconfig   — учебная сетевая конфигурация','ping HOST  — симуляция проверки доступности','python --version — версия Python','cat FILE   — прочитать учебный файл','mission    — подсказка по заданию','clear / cls — очистить экран'].map((text,i)=>({kind:i?'muted':'success',text}));
+    if(cmd==='help')out=[
+      'ДОСТУПНЫЕ КОМАНДЫ',
+      'help                 — список команд',
+      'dir / ls             — содержимое каталога',
+      'cd FOLDER / cd ..    — сменить каталог',
+      'pwd                  — текущий путь',
+      'mkdir NAME           — создать папку',
+      'type FILE            — прочитать текстовый файл',
+      'echo TEXT > FILE     — создать или перезаписать файл',
+      'whoami               — текущий пользователь',
+      'ipconfig             — учебная сетевая конфигурация',
+      'ping HOST            — симуляция проверки доступности',
+      'python --version     — версия Python',
+      'resetlab             — восстановить лабораторию',
+      'clear / cls          — очистить экран'
+    ].map((text,i)=>({kind:i?'muted':'success',text}));
     else if(cmd==='whoami')out=[{kind:'success',text:'nightshift\\guest'},{kind:'muted',text:'Роль: trainee · права: sandbox-only'}];
-    else if(cmd==='pwd')out=[{kind:'success',text:'C:\\NIGHTSHIFT\\LAB'}];
-    else if(cmd==='cd')out=[{kind:'success',text:args==='..'?'C:\\NIGHTSHIFT':'C:\\NIGHTSHIFT\\LAB'},{kind:'muted',text:'Учебная файловая система.'}];
-    else if(cmd==='dir'||cmd==='ls')out=[{kind:'muted',text:'Содержимое C:\\NIGHTSHIFT\\LAB'},{kind:'success',text:'<DIR>  projects'},{kind:'success',text:'<DIR>  notes'},{kind:'plain',text:'       readme.txt       1 KB'},{kind:'plain',text:'       first_script.py  1 KB'},{kind:'muted',text:'Файлов: 2    Папок: 2'}];
+    else if(cmd==='pwd')out=[{kind:'success',text:cwd}];
+    else if(cmd==='cd'){
+      if(!args)out=[{kind:'success',text:cwd}];
+      else{
+        const normalized=args.replaceAll('/','\\');
+        const target=normalized==='..'?parentPath(cwd):normalized==='.'?cwd:normalized==='\\'||normalized==='C:\\'?'C:\\':joinPath(cwd,normalized);
+        const found=directories.find(path=>path.toLowerCase()===target.toLowerCase());
+        if(found){setCwd(found);out=[{kind:'success',text:'Текущий каталог: '+found}]}
+        else out=[{kind:'error',text:'Системе не удаётся найти указанный путь: '+args},{kind:'muted',text:'Используй dir, чтобы посмотреть доступные папки.'}];
+      }
+    }
+    else if(cmd==='dir'||cmd==='ls'){
+      const childDirs=directories.filter(path=>parentPath(path).toLowerCase()===cwd.toLowerCase());
+      const childFiles=Object.keys(fileMap).filter(path=>parentPath(path).toLowerCase()===cwd.toLowerCase());
+      out=[
+        {kind:'muted',text:'Содержимое '+cwd},
+        ...childDirs.map(path=>({kind:'success',text:'<DIR>  '+baseName(path)})),
+        ...childFiles.map(path=>({kind:'plain',text:'       '+baseName(path)+'     '+fileMap[path].length+' B'})),
+        {kind:'muted',text:'Файлов: '+childFiles.length+'    Папок: '+childDirs.length}
+      ];
+    }
+    else if(cmd==='mkdir'){
+      const name=args.replace(/^"|"$/g,'').trim();
+      if(!name)out=[{kind:'error',text:'Укажи имя папки. Пример: mkdir practice'}];
+      else if(/[\\/:*?"<>|]/.test(name))out=[{kind:'error',text:'Имя папки содержит недопустимые символы.'}];
+      else{
+        const target=joinPath(cwd,name);
+        const exists=directories.some(path=>path.toLowerCase()===target.toLowerCase())||Object.keys(fileMap).some(path=>path.toLowerCase()===target.toLowerCase());
+        if(exists)out=[{kind:'error',text:'Объект с таким именем уже существует.'}];
+        else{setDirectories(items=>[...items,target]);out=[{kind:'success',text:'Создан каталог: '+name}]}
+      }
+    }
+    else if(cmd==='type'||cmd==='cat'){
+      const name=args.replace(/^"|"$/g,'').trim();
+      const file=Object.keys(fileMap).find(path=>parentPath(path).toLowerCase()===cwd.toLowerCase()&&baseName(path).toLowerCase()===name.toLowerCase());
+      if(!name)out=[{kind:'error',text:'Укажи имя файла. Пример: type readme.txt'}];
+      else if(file)out=fileMap[file].split('\n').map(text=>({kind:'plain',text}));
+      else out=[{kind:'error',text:'Файл не найден: '+name}];
+    }
+    else if(cmd==='echo'){
+      const redirect=args.match(/^(.*?)\s*>\s*(.+)$/);
+      if(!redirect)out=[{kind:'plain',text:args}];
+      else{
+        const name=redirect[2].trim().replace(/^"|"$/g,'');
+        if(!name||/[\\/:*?"<>|]/.test(name))out=[{kind:'error',text:'Укажи корректное имя файла.'}];
+        else{
+          const target=joinPath(cwd,name);
+          setFileMap(files=>({...files,[target]:redirect[1]}));
+          out=[{kind:'success',text:'Текст записан в '+name}];
+        }
+      }
+    }
+    else if(cmd==='resetlab'){
+      setCwd('C:\\NIGHTSHIFT\\LAB');
+      setDirectories(BASE_DIRS);
+      setFileMap(BASE_FILES);
+      out=[{kind:'success',text:'Лаборатория восстановлена. Все созданные папки и файлы удалены из виртуальной среды.'}];
+    }
     else if(cmd==='ipconfig')out=[{kind:'success',text:'Адаптер Ethernet — NIGHTSHIFT LAB'},{kind:'plain',text:'IPv4 Address . . . . . : 192.168.56.101'},{kind:'plain',text:'Subnet Mask . . . . . : 255.255.255.0'},{kind:'plain',text:'Default Gateway . . . : 192.168.56.1'},{kind:'muted',text:'Данные демонстрационные, не относятся к твоей сети.'}];
     else if(cmd==='ping')out=[{kind:'muted',text:'Проверка учебного узла '+(args||'192.168.56.1')+'...'},{kind:'success',text:'Ответ: bytes=32 time=2ms TTL=64'},{kind:'success',text:'Ответ: bytes=32 time=3ms TTL=64'},{kind:'muted',text:'Симуляция: отправлено 2, получено 2, потеряно 0.'}];
-    else if(cmd==='python')out=[{kind:'success',text:'Python 3.13.1 (учебный пример)'},{kind:'muted',text:'Интерпретатор здесь не запускается. Это демонстрационный вывод.'}];
-    else if(cmd==='cat'||cmd==='type')out=args==='readme.txt'?[{kind:'plain',text:'WELCOME TO NIGHTSHIFT.'},{kind:'plain',text:'Learn the system. Understand the code. Protect what matters.'}]:[{kind:'error',text:'Файл не найден. Попробуй: cat readme.txt'}];
+    else if(cmd==='python')out=[{kind:'success',text:'Python 3 · браузерная среда доступна в разделе Python IDE.'},{kind:'muted',text:'Открой Python IDE в боковом меню, чтобы запускать настоящий код.'}];
     else if(cmd==='mission')out=[{kind:'success',text:'MISSION NS-001: найди команду, которая показывает содержимое папки.'},{kind:'muted',text:'Подсказка: в Windows CMD это короткая команда из трёх букв.'}];
-    else if(cmd==='echo')out=[{kind:'plain',text:args}];
     else if(cmd==='date')out=[{kind:'plain',text:new Date().toLocaleString('ru-RU')}];
     else out=[{kind:'error',text:'Команда не найдена: '+input},{kind:'muted',text:'Введи help, чтобы увидеть доступные команды.'}];
-    setLines(p=>[...p,{kind:'command',text:input},...out]);setValue('');
+    setLines(previous=>[...previous,{kind:'command',text:input,prompt},...out].slice(-160));
+    setValue('');
   };
   const submit=e=>{e.preventDefault();run(value)};
   const navTitle={home:'OVERVIEW',learn:'LEARNING DATABASE',terminal:'LOCAL TERMINAL',pythonlab:'PYTHON LAB',missions:'FIELD OPERATIONS',profile:'OPERATIVE PROFILE'};
