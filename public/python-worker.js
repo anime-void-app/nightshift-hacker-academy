@@ -41,9 +41,13 @@ self.onmessage = async (event) => {
         ).slice(0, 20)
       : [];
 
-    const active = safeFiles.find(file => file.name === activeFile);
+    const safeActiveFile = typeof activeFile === 'string' && /^[A-Za-z_][A-Za-z0-9_-]{0,31}\.py$/.test(activeFile)
+      ? activeFile
+      : 'main.py';
+    const active = safeFiles.find(file => file.name === safeActiveFile);
     if (active) active.content = code;
-    else safeFiles.push({ name: activeFile, content: code });
+    else if (safeFiles.length < 20) safeFiles.push({ name: safeActiveFile, content: code });
+    else safeFiles[0] = { name: safeActiveFile, content: code };
 
     for (const file of safeFiles) {
       pyodide.FS.writeFile(workspace + '/' + file.name, file.content);
