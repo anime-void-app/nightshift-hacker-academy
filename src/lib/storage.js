@@ -103,7 +103,7 @@ export function normalizeTerminalState(raw) {
     : fallback.cwd;
 
   const allowedKinds = new Set(['system', 'muted', 'success', 'error', 'plain', 'command']);
-  const lines = Array.isArray(raw.lines)
+  const storedLines = Array.isArray(raw.lines)
     ? raw.lines.filter(item => item && typeof item.text === 'string' && allowedKinds.has(item.kind))
         .slice(-160)
         .map(item => ({
@@ -111,7 +111,10 @@ export function normalizeTerminalState(raw) {
           text: item.text.slice(0, 4000),
           ...(typeof item.prompt === 'string' ? { prompt: item.prompt.slice(0, 200) } : {})
         }))
-    : fallback.lines;
+    : null;
+  const lines = storedLines === null || (raw.lines.length > 0 && storedLines.length === 0)
+    ? fallback.lines
+    : storedLines;
 
   return {
     cwd,
