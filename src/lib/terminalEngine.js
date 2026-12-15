@@ -122,7 +122,7 @@ export function executeTerminalCommand(state, rawInput) {
     output = [
       line('muted', 'ИСТОРИЯ КОМАНД / последние 20'),
       ...nextHistory.slice(-20).map((command, index) =>
-        line('plain', String(Math.max(1, nextHistory.length - Math.min(20, nextHistory.length)) + index + 1).padStart(2, '0') + '  ' + command)
+        line('plain', String(Math.max(0, nextHistory.length - 20) + index + 1).padStart(2, '0') + '  ' + command)
       )
     ];
   } else if (cmd === 'cd') {
