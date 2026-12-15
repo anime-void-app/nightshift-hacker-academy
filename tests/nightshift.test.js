@@ -72,9 +72,17 @@ test('terminal state persists current directory, created files and command histo
 
 test('empty terminal history remains empty after reload', () => {
   const storage = createStorage();
-  const state = { ...createInitialTerminalState(), lines: [] };
+  const state = { ...createInitialTerminalState(), lines: [], history: [] };
   saveTerminalState(state, storage);
   assert.deepEqual(readTerminalState(storage).lines, []);
+  assert.deepEqual(readTerminalState(storage).history, []);
+});
+
+test('empty virtual file directory remains empty after reload', () => {
+  const storage = createStorage();
+  const state = { ...createInitialTerminalState(), files: {} };
+  saveTerminalState(state, storage);
+  assert.deepEqual(readTerminalState(storage).files, {});
 });
 
 test('invalid terminal paths are rejected and safe defaults are restored', () => {
@@ -111,7 +119,8 @@ test('storage quota and access errors do not crash the app', () => {
 
 test('help lists supported sandbox commands', () => {
   const state = run(createInitialTerminalState(), 'help');
-  assert.ok(state.lines.some(item => item.text.includes('mkdir NAME')));
+  assert.ok(state.lines.some(item => item.text.includes('mkdir / md NAME')));
+  assert.ok(state.lines.some(item => item.text.includes('copy SOURCE DEST')));
   assert.equal(state.lines.at(-1).kind, 'muted');
 });
 
@@ -144,128 +153,11 @@ test('echo redirection creates a file and type reads it back', () => {
   assert.equal(read.lines.at(-1).text, 'hello from lab');
 });
 
-test('clear empties history without resetting the virtual filesystem', () => {
-  const created = run(createInitialTerminalState(), 'mkdir practice');
-  const cleared = run(created, 'clear');
-  assert.deepEqual(cleared.lines, []);
-  assert.ok(cleared.directories.includes('C:\\NIGHTSHIFT\\LAB\\practice'));
-  assert.deepEqual(cleared.history, ['mkdir practice', 'clear']);
-  assert.equal(cleared.clear, true);
+test('echo cannot create a file with the same name as a folder', () => {
+  const state = run(createInitialTerminalState(), 'echo collision > projects');
+  assert.equal(state.files['C:\\NIGHTSHIFT\\LAB\\projects'], undefined);
+  assert.equal(state.lines.at(-1).kind, 'error');
 });
-
-test('resetlab restores the initial virtual filesystem', () => {
-  const initial = createInitialTerminalState();
-  const changed = run(initial, 'echo custom > custom.txt');
-  const reset = run(changed, 'resetlab');
-  assert.equal(reset.files['C:\\NIGHTSHIFT\\LAB\\custom.txt'], undefined);
-  assert.equal(reset.cwd, initial.cwd);
-  assert.deepEqual(reset.directories, initial.directories);
-});
-
-test('unknown commands return a useful error instead of executing on the host', () => {
-  const state = run(createInitialTerminalState(), 'sudo rm -rf /');
-  assert.equal(state.lines.at(-2).kind, 'error');
-  assert.ok(state.lines.at(-1).text.includes('help'));
-});
-
-test('empty terminal history remains empty after reload', () => {
-  const storage = createStorage();
-  const state = { ...createInitialTerminalState(), lines: [] };
-  saveTerminalState(state, storage);
-  assert.deepEqual(readTerminalState(storage).lines, []);
-});
-
-test('invalid terminal paths are rejected and safe defaults are restored', () => {
-  const storage = createStorage({
-    [TERMINAL_KEY]: JSON.stringify({
-      cwd: '/etc',
-      directories: ['/etc'],
-      files: { '/etc/passwd': 'not a real file' },
-      lines: [{ kind: 'unknown', text: 'bad' }]
-    })
-  });
-  const restored = readTerminalState(storage);
-  assert.equal(restored.cwd, 'C:\\NIGHTSHIFT\\LAB');
-  assert.ok(restored.directories.every(path => path.startsWith('C:\\')));
-  assert.ok(!Object.keys(restored.files).some(path => path.startsWith('/')));
-  assert.ok(restored.lines.length > 0);
-});
-
-test('Python editor content uses guarded string storage', () => {
-  const storage = createStorage();
-  assert.equal(readString('python-code', 'starter', storage), 'starter');
-  assert.equal(writeString('python-code', 'print(42)', storage), true);
-  assert.equal(readString('python-code', '', storage), 'print(42)');
-});
-
-test('storage quota and access errors do not crash the app', () => {
-  const brokenStorage = {
-    getItem() { throw new Error('blocked'); },
-    setItem() { throw new Error('quota exceeded'); }
-  };
-  assert.deepEqual(readProgress(brokenStorage), { done: [], passed: [], pythonPassed: [] });
-  assert.equal(saveProgress({ done: [], passed: [], pythonPassed: [] }, brokenStorage), false);
-});
-
-test('help lists supported sandbox commands', () => {
-  const state = run(createInitialTerminalState(), 'help');
-  assert.ok(state.lines.some(item => item.text.includes('mkdir NAME')));
-  assert.equal(state.lines.at(-1).kind, 'muted');
-});
-
-test('dir lists the initial virtual files and folders', () => {
-  const state = run(createInitialTerminalState(), 'dir');
-  assert.ok(state.lines.some(item => item.text.includes('first_script.py')));
-  assert.ok(state.lines.some(item => item.text.includes('projects')));
-});
-
-test('cd changes the virtual current directory and cd .. returns to parent', () => {
-  const inProjects = run(createInitialTerminalState(), 'cd projects');
-  assert.equal(inProjects.cwd, 'C:\\NIGHTSHIFT\\LAB\\projects');
-  const parent = run(inProjects, 'cd ..');
-  assert.equal(parent.cwd, 'C:\\NIGHTSHIFT\\LAB');
-});
-
-test('mkdir creates a directory and rejects invalid names', () => {
-  const initial = createInitialTerminalState();
-  const created = run(initial, 'mkdir practice');
-  assert.ok(created.directories.includes('C:\\NIGHTSHIFT\\LAB\\practice'));
-  const rejected = run(initial, 'mkdir ../outside');
-  assert.equal(rejected.lines.at(-1).kind, 'error');
-});
-
-test('echo redirection creates a file and type reads it back', () => {
-  const initial = createInitialTerminalState();
-  const written = run(initial, 'echo hello from lab > note.txt');
-  assert.equal(written.files['C:\\NIGHTSHIFT\\LAB\\note.txt'], 'hello from lab');
-  const read = run(written, 'type note.txt');
-  assert.equal(read.lines.at(-1).text, 'hello from lab');
-});
-
-test('clear empties history without resetting the virtual filesystem', () => {
-  const created = run(createInitialTerminalState(), 'mkdir practice');
-  const cleared = run(created, 'clear');
-  assert.deepEqual(cleared.lines, []);
-  assert.ok(cleared.directories.includes('C:\\NIGHTSHIFT\\LAB\\practice'));
-  assert.deepEqual(cleared.history, ['mkdir practice', 'clear']);
-  assert.equal(cleared.clear, true);
-});
-
-test('resetlab restores the initial virtual filesystem', () => {
-  const initial = createInitialTerminalState();
-  const changed = run(initial, 'echo custom > custom.txt');
-  const reset = run(changed, 'resetlab');
-  assert.equal(reset.files['C:\\NIGHTSHIFT\\LAB\\custom.txt'], undefined);
-  assert.equal(reset.cwd, initial.cwd);
-  assert.deepEqual(reset.directories, initial.directories);
-});
-
-test('unknown commands return a useful error instead of executing on the host', () => {
-  const state = run(createInitialTerminalState(), 'sudo rm -rf /');
-  assert.equal(state.lines.at(-2).kind, 'error');
-  assert.ok(state.lines.at(-1).text.includes('help'));
-});
-
 
 test('copy creates a duplicate file without modifying the source', () => {
   const initial = createInitialTerminalState();
@@ -279,6 +171,12 @@ test('copy refuses to overwrite an existing file', () => {
   const copied = run(initial, 'copy readme.txt first_script.py');
   assert.equal(copied.files['C:\\NIGHTSHIFT\\LAB\\first_script.py'], 'print("Hello, NIGHTSHIFT!")');
   assert.equal(copied.lines.at(-1).kind, 'error');
+});
+
+test('copy cannot create a file with the same name as a folder', () => {
+  const state = run(createInitialTerminalState(), 'copy readme.txt projects');
+  assert.equal(state.files['C:\\NIGHTSHIFT\\LAB\\projects'], undefined);
+  assert.equal(state.lines.at(-1).kind, 'error');
 });
 
 test('del removes only a file from the current directory', () => {
@@ -310,6 +208,24 @@ test('findstr searches file contents without changing them', () => {
   assert.equal(found.files, initial.files);
 });
 
+test('clear empties the screen without resetting files or command history', () => {
+  const created = run(createInitialTerminalState(), 'mkdir practice');
+  const cleared = run(created, 'clear');
+  assert.deepEqual(cleared.lines, []);
+  assert.ok(cleared.directories.includes('C:\\NIGHTSHIFT\\LAB\\practice'));
+  assert.deepEqual(cleared.history, ['mkdir practice', 'clear']);
+  assert.equal(cleared.clear, true);
+});
+
+test('resetlab restores the initial virtual filesystem', () => {
+  const initial = createInitialTerminalState();
+  const changed = run(initial, 'echo custom > custom.txt');
+  const reset = run(changed, 'resetlab');
+  assert.equal(reset.files['C:\\NIGHTSHIFT\\LAB\\custom.txt'], undefined);
+  assert.equal(reset.cwd, initial.cwd);
+  assert.deepEqual(reset.directories, initial.directories);
+});
+
 test('history survives cls and can be printed from the virtual shell', () => {
   const initial = createInitialTerminalState();
   const first = run(initial, 'pwd');
@@ -318,6 +234,11 @@ test('history survives cls and can be printed from the virtual shell', () => {
   const shown = run(cleared, 'history');
   assert.ok(shown.lines.some(item => item.text.includes('pwd')));
   assert.ok(shown.lines.some(item => item.text.includes('history')));
+});
+
+test('history numbering starts at 01', () => {
+  const state = run(createInitialTerminalState(), 'history');
+  assert.ok(state.lines.some(item => item.text.startsWith('01  history')));
 });
 
 test('history is capped at one hundred commands', () => {
@@ -330,27 +251,8 @@ test('history is capped at one hundred commands', () => {
   assert.equal(state.history.at(-1), 'echo 104');
 });
 
-
-test('empty virtual file directory remains empty after reload', () => {
-  const storage = createStorage();
-  const state = { ...createInitialTerminalState(), files: {} };
-  saveTerminalState(state, storage);
-  assert.deepEqual(readTerminalState(storage).files, {});
-});
-
-test('echo cannot create a file with the same name as a folder', () => {
-  const state = run(createInitialTerminalState(), 'echo collision > projects');
-  assert.equal(state.files['C:\\NIGHTSHIFT\\LAB\\projects'], undefined);
-  assert.equal(state.lines.at(-1).kind, 'error');
-});
-
-test('copy cannot create a file with the same name as a folder', () => {
-  const state = run(createInitialTerminalState(), 'copy readme.txt projects');
-  assert.equal(state.files['C:\\NIGHTSHIFT\\LAB\\projects'], undefined);
-  assert.equal(state.lines.at(-1).kind, 'error');
-});
-
-test('history numbering starts at 01', () => {
-  const state = run(createInitialTerminalState(), 'history');
-  assert.ok(state.lines.some(item => item.text.startsWith('01  history')));
+test('unknown commands return a useful error instead of executing on the host', () => {
+  const state = run(createInitialTerminalState(), 'sudo rm -rf /');
+  assert.equal(state.lines.at(-2).kind, 'error');
+  assert.ok(state.lines.at(-1).text.includes('help'));
 });
