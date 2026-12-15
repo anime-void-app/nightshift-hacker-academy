@@ -167,17 +167,6 @@ test('unknown commands return a useful error instead of executing on the host', 
   assert.equal(state.lines.at(-2).kind, 'error');
   assert.ok(state.lines.at(-1).text.includes('help'));
 });
- }],
-    history: [...initial.history, 'dir']
-  };
-  assert.equal(saveTerminalState(state, storage), true);
-  const restored = readTerminalState(storage);
-  assert.equal(restored.cwd, state.cwd);
-  assert.equal(restored.files['C:\\NIGHTSHIFT\\LAB\\notes\\new.txt'], 'saved note');
-  assert.equal(restored.lines.at(-1).text, 'dir');
-  assert.ok(restored.directories.includes('C:\\NIGHTSHIFT\\LAB\\practice'));
-  assert.ok(storage.values.has(TERMINAL_KEY));
-});
 
 test('empty terminal history remains empty after reload', () => {
   const storage = createStorage();
