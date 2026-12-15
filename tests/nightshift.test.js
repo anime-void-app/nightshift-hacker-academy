@@ -57,7 +57,8 @@ test('terminal state persists current directory, created files and command histo
     cwd: 'C:\\NIGHTSHIFT\\LAB\\projects',
     directories: [...initial.directories, 'C:\\NIGHTSHIFT\\LAB\\practice'],
     files: { ...initial.files, 'C:\\NIGHTSHIFT\\LAB\\notes\\new.txt': 'saved note' },
-    lines: [...initial.lines, { kind: 'command', text: 'dir', prompt: 'guest@nightshift:~
+    lines: [...initial.lines, { kind: 'command', text: 'dir', prompt: 'guest@nightshift:~$' }],
+    history: [...initial.history, 'dir']
   };
   assert.equal(saveTerminalState(state, storage), true);
   const restored = readTerminalState(storage);
