@@ -84,3 +84,72 @@
 .python-challenge-info>b{display:block;margin-top:7px;color:#e3e9e6;font-size:10px}
 .python-challenge-info>p{margin:6px 0;color:#a0abae;font-size:9px;line-height:1.65}
 .python-challenge-info>em{display:block;color:#9eaf93;font-size:8px;line-height:1.6;font-style:normal}
+
+
+/* Python IDE 2.0 */
+.python-editor-head>small{color:#81908a}
+.python-filebar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px;padding:5px 8px;border-bottom:1px solid var(--line);background:#0d1418}
+.python-file-tabs{display:flex;align-items:center;gap:4px;min-width:0;overflow-x:auto;scrollbar-width:thin}
+.python-file-tab{display:inline-flex;align-items:center;gap:7px;min-height:30px;flex:0 0 auto;padding:0 10px;border:1px solid transparent;border-radius:4px;background:transparent;color:#89968f;font:9px var(--mono)}
+.python-file-tab:hover{background:rgba(255,255,255,.035);color:#dce5df}
+.python-file-tab.active{border-color:rgba(182,243,106,.2);background:rgba(182,243,106,.07);color:#d9e8d0}
+.python-file-tab.active svg{color:var(--acid)}
+.python-file-tools{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.python-add-file,.python-remove-file{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:29px;padding:0 9px;border:1px solid rgba(182,199,210,.13);border-radius:4px;background:rgba(255,255,255,.025);color:#a7b3ad;font-size:8px}
+.python-add-file:hover{border-color:rgba(182,243,106,.3);color:var(--acid)}
+.python-remove-file{width:29px;padding:0;color:#a17e80}
+.python-remove-file:hover{border-color:rgba(240,78,88,.3);color:#ff858a}
+.python-new-file{display:flex;align-items:center;gap:4px}
+.python-new-file input{width:112px;height:29px;padding:0 8px;border:1px solid rgba(182,243,106,.2);border-radius:4px;background:#080e11;color:#dbe5df;font:9px var(--mono);outline:0}
+.python-new-file button{width:28px;height:29px;display:grid;place-items:center;border:1px solid var(--line);border-radius:4px;background:rgba(255,255,255,.03);color:#a8b5ad}
+.python-new-file button[type=submit]{color:var(--acid);border-color:rgba(182,243,106,.22)}
+.python-confirm-delete{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(240,78,88,.16);background:rgba(240,78,88,.045);color:#c6a4a4;font-size:9px}
+.python-confirm-delete span{margin-right:auto}
+.python-confirm-delete button{padding:5px 9px;border:1px solid rgba(240,78,88,.2);border-radius:3px;background:transparent;color:#f28a8e;font-size:8px}
+.python-confirm-delete button:last-child{border-color:var(--line);color:#a7b1b5}
+.python-edit-area{grid-template-columns:48px minmax(0,1fr);min-height:360px;background:#090e12}
+.python-lines{height:360px;min-height:360px;overflow:hidden;gap:0;padding:16px 10px 16px 0;line-height:1.8;scrollbar-width:none}
+.python-lines span{display:block;height:1.8em;line-height:1.8}
+.python-code-surface{position:relative;min-width:0;min-height:360px;height:360px;overflow:hidden;background:#090e12}
+.python-code-highlight,.python-code-surface textarea{position:absolute;inset:0;display:block;width:100%;height:100%;min-height:360px;margin:0;padding:16px 15px;border:0;border-radius:0;outline:0;font:11px/1.8 var(--mono);tab-size:4;white-space:pre;overflow:auto;overflow-wrap:normal;word-break:normal}
+.python-code-highlight{z-index:1;pointer-events:none;color:#d4e2d5;background:transparent;scrollbar-width:none}
+.python-code-highlight::-webkit-scrollbar{display:none}
+.python-code-surface textarea{z-index:2;resize:none;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--acid);scrollbar-color:#35433e #090e12}
+.python-code-surface textarea:focus{outline:0}
+.python-code-surface textarea::selection{background:rgba(182,243,106,.2);color:transparent}
+.python-token-comment{color:#71847a;font-style:italic}
+.python-token-string{color:#d5b77c}
+.python-token-keyword{color:#c58cf2}
+.python-token-builtin{color:#82c7d7}
+.python-token-number{color:#e5a56f}
+.python-token-decorator{color:#e59c9c}
+.python-token-operator{color:#9ba9b0}
+.python-completions{position:absolute;z-index:5;top:10px;right:10px;width:min(310px,calc(100% - 20px));max-height:250px;overflow:auto;border:1px solid rgba(182,243,106,.22);border-radius:6px;background:#111a1e;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.python-completions>div{display:flex;align-items:center;gap:7px;padding:9px 10px;border-bottom:1px solid var(--line);color:var(--acid);font:8px var(--mono);letter-spacing:.08em}
+.python-completions>div small{margin-left:auto;color:#6e7c7d;font-size:7px}
+.python-completions>button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border:0;border-bottom:1px solid rgba(255,255,255,.035);background:transparent;text-align:left}
+.python-completions>button:hover{background:rgba(182,243,106,.07)}
+.python-completions>button code{color:#d5e5ce;font:10px var(--mono)}
+.python-completions>button span{color:#83918d;font-size:8px}
+.python-completions>p{margin:0;padding:12px;color:#89968f;font-size:9px}
+.python-toolbar .python-save{border-color:rgba(182,243,106,.17);color:#c6d9bb}
+.python-project-notice{padding:7px 12px;border-top:1px solid rgba(182,243,106,.12);background:rgba(182,243,106,.035);color:#a8bd9d;font-size:8px}
+.python-editor-foot{display:flex;align-items:center;gap:13px;flex-wrap:wrap;padding:8px 12px;border-top:1px solid var(--line);background:#0d1418;color:#6f7e7c;font:7px var(--mono);letter-spacing:.04em}
+.python-editor-foot span{display:flex;align-items:center;gap:5px}
+.python-editor-foot b{color:#a7b5ab;font-weight:400}
+.python-editor-foot span:last-child{margin-left:auto;color:var(--acid)}
+.python-editor-foot i{width:5px;height:5px;border-radius:50%;background:var(--acid);box-shadow:0 0 7px var(--acid)}
+@media(max-width:680px){
+  .python-filebar{align-items:flex-start;flex-direction:column;padding:7px}
+  .python-file-tabs{width:100%}
+  .python-file-tools{width:100%;justify-content:flex-end}
+  .python-edit-area{grid-template-columns:39px minmax(0,1fr);min-height:320px}
+  .python-lines{height:320px;min-height:320px}
+  .python-code-surface{height:320px;min-height:320px}
+  .python-code-highlight,.python-code-surface textarea{min-height:320px;font-size:10px;padding-left:11px;padding-right:11px}
+  .python-toolbar{align-items:flex-start;flex-direction:column}
+  .python-toolbar>div{width:100%;flex-wrap:wrap}
+  .python-toolbar>div button{flex:1}
+  .python-editor-foot{gap:8px}
+  .python-editor-foot span:last-child{margin-left:0}
+}

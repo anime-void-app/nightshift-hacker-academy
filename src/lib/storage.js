@@ -131,3 +131,52 @@ export function readTerminalState(storage) {
 export function saveTerminalState(state, storage) {
   return writeJson(TERMINAL_KEY, normalizeTerminalState(state), storage);
 }
+
+
+export const PYTHON_CODE_KEY = 'nightshift-python-code-v1';
+export const PYTHON_PROJECT_KEY = 'nightshift-python-project-v1';
+export const PYTHON_MAX_FILES = 20;
+export const PYTHON_MAX_FILE_SIZE = 50000;
+
+export function normalizePythonProject(raw, fallbackCode = '') {
+  const fallback = {
+    activeFile: 'main.py',
+    files: [{ name: 'main.py', content: String(fallbackCode).slice(0, PYTHON_MAX_FILE_SIZE) }]
+  };
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || !Array.isArray(raw.files)) return fallback;
+
+  const seen = new Set();
+  const files = [];
+  for (const file of raw.files) {
+    if (!file || typeof file.name !== 'string' || typeof file.content !== 'string') continue;
+    if (!/^[A-Za-z_][A-Za-z0-9_-]{0,31}\.py$/.test(file.name)) continue;
+    const normalizedName = file.name.toLowerCase();
+    if (seen.has(normalizedName)) continue;
+    seen.add(normalizedName);
+    files.push({ name: file.name, content: file.content.slice(0, PYTHON_MAX_FILE_SIZE) });
+    if (files.length >= PYTHON_MAX_FILES) break;
+  }
+
+  if (!files.length) return fallback;
+  const activeFile = files.some(file => file.name === raw.activeFile) ? raw.activeFile : files[0].name;
+  return { activeFile, files };
+}
+
+export function readPythonProject(fallbackCode = '', storage) {
+  const raw = readJson(PYTHON_PROJECT_KEY, null, storage);
+  if (raw === null) {
+    return {
+      activeFile: 'main.py',
+      files: [{ name: 'main.py', content: readString(PYTHON_CODE_KEY, fallbackCode, storage).slice(0, PYTHON_MAX_FILE_SIZE) }]
+    };
+  }
+  return normalizePythonProject(raw, fallbackCode);
+}
+
+export function savePythonProject(project, storage) {
+  const normalized = normalizePythonProject(project);
+  const saved = writeJson(PYTHON_PROJECT_KEY, normalized, storage);
+  const mainFile = normalized.files.find(file => file.name === 'main.py');
+  if (mainFile) writeString(PYTHON_CODE_KEY, mainFile.content, storage);
+  return saved;
+}
