@@ -116,11 +116,16 @@ export function normalizeTerminalState(raw) {
     ? fallback.lines
     : storedLines;
 
+  const history = Array.isArray(raw.history)
+    ? raw.history.filter(item => typeof item === 'string').slice(-100)
+    : fallback.history;
+
   return {
     cwd,
     directories: directories.length ? directories : fallback.directories,
     files: Object.keys(files).length ? files : fallback.files,
-    lines
+    lines,
+    history
   };
 }
 
