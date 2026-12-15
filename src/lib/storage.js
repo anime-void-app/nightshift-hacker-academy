@@ -1,0 +1,130 @@
+import { createInitialTerminalState } from './terminalEngine.js';
+
+export const PROGRESS_KEY = 'nightshift-progress-v1';
+export const TERMINAL_KEY = 'nightshift-terminal-v1';
+
+function resolveStorage(storage) {
+  if (storage) return storage;
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function readJson(key, fallback, storage) {
+  const target = resolveStorage(storage);
+  if (!target) return fallback;
+  try {
+    const raw = target.getItem(key);
+    return raw === null ? fallback : JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+export function writeJson(key, value, storage) {
+  const target = resolveStorage(storage);
+  if (!target) return false;
+  try {
+    target.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function readString(key, fallback = '', storage) {
+  const target = resolveStorage(storage);
+  if (!target) return fallback;
+  try {
+    const value = target.getItem(key);
+    return typeof value === 'string' ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function writeString(key, value, storage) {
+  const target = resolveStorage(storage);
+  if (!target) return false;
+  try {
+    target.setItem(key, String(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function cleanStringArray(value, fallback = []) {
+  if (!Array.isArray(value)) return fallback;
+  return value.filter(item => typeof item === 'string').slice(0, 500);
+}
+
+export function readProgress(storage) {
+  const raw = readJson(PROGRESS_KEY, {}, storage);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { done: [], passed: [], pythonPassed: [] };
+  }
+  return {
+    done: cleanStringArray(raw.done),
+    passed: cleanStringArray(raw.passed),
+    pythonPassed: cleanStringArray(raw.pythonPassed)
+  };
+}
+
+export function saveProgress(progress, storage) {
+  return writeJson(PROGRESS_KEY, {
+    done: cleanStringArray(progress?.done),
+    passed: cleanStringArray(progress?.passed),
+    pythonPassed: cleanStringArray(progress?.pythonPassed)
+  }, storage);
+}
+
+export function normalizeTerminalState(raw) {
+  const fallback = createInitialTerminalState();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fallback;
+
+  const directories = Array.isArray(raw.directories)
+    ? [...new Set(raw.directories.filter(path => typeof path === 'string' && path.startsWith('C:\\')))].slice(0, 500)
+    : fallback.directories;
+
+  const files = {};
+  if (raw.files && typeof raw.files === 'object' && !Array.isArray(raw.files)) {
+    Object.entries(raw.files).slice(0, 500).forEach(([path, content]) => {
+      if (typeof path === 'string' && path.startsWith('C:\\') && typeof content === 'string' && content.length <= 100000) {
+        files[path] = content;
+      }
+    });
+  }
+
+  const cwd = typeof raw.cwd === 'string' && directories.some(path => path.toLowerCase() === raw.cwd.toLowerCase())
+    ? raw.cwd
+    : fallback.cwd;
+
+  const allowedKinds = new Set(['system', 'muted', 'success', 'error', 'plain', 'command']);
+  const lines = Array.isArray(raw.lines)
+    ? raw.lines.filter(item => item && typeof item.text === 'string' && allowedKinds.has(item.kind))
+        .slice(-160)
+        .map(item => ({
+          kind: item.kind,
+          text: item.text.slice(0, 4000),
+          ...(typeof item.prompt === 'string' ? { prompt: item.prompt.slice(0, 200) } : {})
+        }))
+    : fallback.lines;
+
+  return {
+    cwd,
+    directories: directories.length ? directories : fallback.directories,
+    files: Object.keys(files).length ? files : fallback.files,
+    lines
+  };
+}
+
+export function readTerminalState(storage) {
+  return normalizeTerminalState(readJson(TERMINAL_KEY, null, storage));
+}
+
+export function saveTerminalState(state, storage) {
+  return writeJson(TERMINAL_KEY, normalizeTerminalState(state), storage);
+}
