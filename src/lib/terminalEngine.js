@@ -1,5 +1,5 @@
 const initialLines=[
-  {kind:'system',text:'NIGHTSHIFT SHELL  v1.1.0'},
+  {kind:'system',text:'NIGHTSHIFT SHELL  v1.2.0'},
   {kind:'muted',text:'Изолированная учебная среда • файловая система виртуальная'},
   {kind:'success',text:'Соединение с локальной лабораторией установлено.'},
   {kind:'muted',text:'Введи help, чтобы увидеть доступные команды.'}
