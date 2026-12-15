@@ -90,7 +90,9 @@ export function normalizeTerminalState(raw) {
     : fallback.directories;
 
   const files = {};
-  if (raw.files && typeof raw.files === 'object' && !Array.isArray(raw.files)) {
+  const hasFileObject = raw.files && typeof raw.files === 'object' && !Array.isArray(raw.files);
+  const rawFileCount = hasFileObject ? Object.keys(raw.files).length : 0;
+  if (hasFileObject) {
     Object.entries(raw.files).slice(0, 500).forEach(([path, content]) => {
       if (typeof path === 'string' && path.startsWith('C:\\') && typeof content === 'string' && content.length <= 100000) {
         files[path] = content;
@@ -123,7 +125,7 @@ export function normalizeTerminalState(raw) {
   return {
     cwd,
     directories: directories.length ? directories : fallback.directories,
-    files: Object.keys(files).length ? files : fallback.files,
+    files: hasFileObject && rawFileCount === 0 ? {} : Object.keys(files).length ? files : fallback.files,
     lines,
     history
   };

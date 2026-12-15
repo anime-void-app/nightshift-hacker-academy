@@ -217,8 +217,9 @@ export function executeTerminalCommand(state, rawInput) {
       output = [line('error', 'Исходный файл не найден: ' + sourceName)];
     } else {
       const target = joinPath(cwd, destinationName);
-      const exists = Object.keys(files).some(path => path.toLowerCase() === target.toLowerCase());
-      if (exists) output = [line('error', 'Файл назначения уже существует: ' + destinationName)];
+      const exists = Object.keys(files).some(path => path.toLowerCase() === target.toLowerCase())
+        || directories.some(path => path.toLowerCase() === target.toLowerCase());
+      if (exists) output = [line('error', 'Объект назначения уже существует: ' + destinationName)];
       else {
         nextFiles = { ...files, [target]: files[source] };
         output = [line('success', 'Скопировано: ' + sourceName + ' → ' + destinationName)];
@@ -292,6 +293,8 @@ export function executeTerminalCommand(state, rawInput) {
       const name = redirect[2].trim().replace(/^"|"$/g, '');
       if (!isSafeName(name)) {
         output = [line('error', 'Укажи корректное имя файла.')];
+      } else if (directories.some(path => path.toLowerCase() === joinPath(cwd, name).toLowerCase())) {
+        output = [line('error', 'Папка с таким именем уже существует: ' + name)];
       } else {
         const target = joinPath(cwd, name);
         nextFiles = { ...files, [target]: redirect[1] };

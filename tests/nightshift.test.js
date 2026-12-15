@@ -247,6 +247,7 @@ test('clear empties history without resetting the virtual filesystem', () => {
   const cleared = run(created, 'clear');
   assert.deepEqual(cleared.lines, []);
   assert.ok(cleared.directories.includes('C:\\NIGHTSHIFT\\LAB\\practice'));
+  assert.deepEqual(cleared.history, ['mkdir practice', 'clear']);
   assert.equal(cleared.clear, true);
 });
 
@@ -327,4 +328,29 @@ test('history is capped at one hundred commands', () => {
   assert.equal(state.history.length, 100);
   assert.equal(state.history[0], 'echo 5');
   assert.equal(state.history.at(-1), 'echo 104');
+});
+
+
+test('empty virtual file directory remains empty after reload', () => {
+  const storage = createStorage();
+  const state = { ...createInitialTerminalState(), files: {} };
+  saveTerminalState(state, storage);
+  assert.deepEqual(readTerminalState(storage).files, {});
+});
+
+test('echo cannot create a file with the same name as a folder', () => {
+  const state = run(createInitialTerminalState(), 'echo collision > projects');
+  assert.equal(state.files['C:\\NIGHTSHIFT\\LAB\\projects'], undefined);
+  assert.equal(state.lines.at(-1).kind, 'error');
+});
+
+test('copy cannot create a file with the same name as a folder', () => {
+  const state = run(createInitialTerminalState(), 'copy readme.txt projects');
+  assert.equal(state.files['C:\\NIGHTSHIFT\\LAB\\projects'], undefined);
+  assert.equal(state.lines.at(-1).kind, 'error');
+});
+
+test('history numbering starts at 01', () => {
+  const state = run(createInitialTerminalState(), 'history');
+  assert.ok(state.lines.some(item => item.text.startsWith('01  history')));
 });
